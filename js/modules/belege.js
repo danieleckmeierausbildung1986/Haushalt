@@ -166,7 +166,7 @@ export function render(root, { requireLogin }) {
           schritt = "Hochladen";
           const hochgeladen = await uploadPhoto(CONFIG.fotoOrdner, name, blob);
           schritt = "Link eintragen";
-          await setItemLink(CONFIG.belegeListName, item.id, "Foto", hochgeladen.url, hochgeladen.name);
+          await setItemLink(CONFIG.belegeListName, item.id, "Foto", hochgeladen.url);
         } catch (err) {
           console.error(err);
           showMessage(meldung, "warnung",

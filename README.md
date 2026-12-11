@@ -74,12 +74,12 @@ Der *Spaltenname beim Anlegen* muss exakt stimmen, weil die App ihn als internen
 | Kategorie | Auswahl | Lebensmittel, Tanken, Haushalt, Kind, Sonstiges |
 | Betrag | Währung | Euro (Deutschland), 2 Dezimalstellen, erforderlich |
 | Kind | Auswahl | -, Kind 1, Kind 2; Standardwert „-“ |
-| Foto | Link | Typ „Hyperlink“ (nicht „Bild“) |
+| Foto | Eine Textzeile | enthält die Web-Adresse des Fotos |
 
 ## Wo landen die Fotos?
 Microsoft Graph kann **keine Anhänge an Listeneinträge** schreiben. Die App lädt das Foto deshalb
 über Graph als Datei in den Ordner `Belege-Fotos` der Dokumentenbibliothek der Website und trägt
-den Link in der Spalte „Foto“ des Eintrags ein. Dafür reicht die Rolle `write`.
+die Web-Adresse in der Textspalte „Foto“ des Eintrags ein. (Eine Hyperlink-Spalte nahm Graph beim Schreiben nicht an: „Invalid property“.) Dafür reicht die Rolle `write`.
 (Der Weg über die SharePoint-REST-API `AttachmentFiles/add` wurde mit `Sites.Selected` abgelehnt:
 `UnauthorizedAccessException`, auch mit `manage`.)
 

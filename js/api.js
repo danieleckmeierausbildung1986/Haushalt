@@ -128,11 +128,11 @@ export async function uploadPhoto(folder, fileName, blob) {
   return { url: item.webUrl, name: item.name };
 }
 
-/** Trägt den Link zum Foto im Listeneintrag ein (Spalte „Foto“, Typ Hyperlink). */
-export async function setItemLink(listName, itemId, column, url, description) {
+/** Trägt die Web-Adresse des Fotos im Listeneintrag ein (Spalte „Foto“, Typ Textzeile). */
+export async function setItemLink(listName, itemId, column, url) {
   const listId = await requireListId(listName);
   return graph(`${sitePath()}/lists/${listId}/items/${Number(itemId)}/fields`, {
     method: "PATCH",
-    body: { [column]: { Url: url, Description: description } },
+    body: { [column]: url },
   });
 }
