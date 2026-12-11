@@ -167,7 +167,8 @@ export function render(root, { requireLogin }) {
           console.error(err);
           showMessage(meldung, "warnung",
             `Beleg gespeichert (${fields.Title}, ${formatEuro(betragWert)}), aber das Foto konnte nicht angehängt werden: ` +
-            `${err.message} Du kannst es in SharePoint direkt am Eintrag anhängen.`);
+            `${err.message}${err.detail ? ` (SharePoint: ${err.code ? err.code + " – " : ""}${err.detail})` : ""} ` +
+            `Du kannst es in SharePoint direkt am Eintrag anhängen.`);
           zuruecksetzen();
           return;
         }
