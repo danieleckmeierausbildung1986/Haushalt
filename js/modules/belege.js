@@ -158,16 +158,19 @@ export function render(root, { requireLogin }) {
 
       if (datei) {
         speichern.textContent = "Lade Foto hoch …";
+        let schritt = "Verkleinern";
         try {
           const blob = await shrinkImage(datei, CONFIG.fotoMaxKante);
           const endung = blob.type === "image/jpeg" ? "jpg" : (datei.name.split(".").pop() || "jpg");
           const name = `Beleg_${datum.value}_${haendlerWert}`.replace(/[^\wäöüÄÖÜß-]+/g, "_").slice(0, 80) + `.${endung}`;
+          schritt = "Hochladen";
           const hochgeladen = await uploadPhoto(CONFIG.fotoOrdner, name, blob);
+          schritt = "Link eintragen";
           await setItemLink(CONFIG.belegeListName, item.id, "Foto", hochgeladen.url, hochgeladen.name);
         } catch (err) {
           console.error(err);
           showMessage(meldung, "warnung",
-            `Beleg gespeichert (${fields.Title}, ${formatEuro(betragWert)}), aber das Foto konnte nicht angehängt werden: ` +
+            `Beleg gespeichert (${fields.Title}, ${formatEuro(betragWert)}), aber das Foto konnte nicht gespeichert werden (Schritt: ${schritt}): ` +
             `${err.message}${err.detail ? ` (SharePoint: ${err.code ? err.code + " – " : ""}${err.detail})` : ""} ` +
             `Der Eintrag ist trotzdem gespeichert.`);
           zuruecksetzen();
