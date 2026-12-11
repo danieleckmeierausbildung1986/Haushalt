@@ -1,0 +1,99 @@
+# Haushalt
+
+Private Haushalts-Plattform als statische Web-App (GitHub Pages).
+Modul 1: **Belege** erfassen (Händler, Kategorie, Betrag, Datum, Foto) und in die
+SharePoint-Liste „Belege“ einer privaten Website schreiben – mit deinem eigenen
+Microsoft-365-Login, ohne Server und ohne Secret.
+
+## Aufbau
+
+| Datei | Zweck |
+|---|---|
+| `index.html`, `style.css` | Oberfläche |
+| `app.js` | Einstieg: Anmeldung, Navigation, Modul-Registry |
+| `config.js` | Client-ID, Tenant-ID, Site-ID, Auswahlwerte, Händler→Kategorie |
+| `js/auth.js` | MSAL.js (Code Flow mit PKCE), Token holen |
+| `js/api.js` | Microsoft Graph + SharePoint-REST (nur für Anhänge) |
+| `js/modules/belege.js` | Formular und Speichern |
+| `js/modules/einrichtung.js` | Verbindung prüfen, Liste anlegen |
+| `redirect.html`, `redirect.js` | Rücksprungseite der Anmeldung (von MSAL v5 verlangt) |
+| `vendor/` | MSAL.js 5.31.1, lokal abgelegt (kein fremdes CDN) |
+
+Ein neuer Bereich (Verträge, Dokumente, Kinder, Dashboard …) ist eine neue Datei in
+`js/modules/` mit `id`, `title`, `render(root, ctx)` und einem Eintrag in `MODULES` in `app.js`.
+
+## Einrichtung
+
+### 1. Private SharePoint-Website
+Neue Website (z. B. „Privat“), du als einziger Besitzer. Getrennt von den Websites der Akademie.
+
+### 2. App-Registrierung (Entra Admin Center)
+- Name: „Haushalts-App“, Kontotyp: nur dieses Organisationsverzeichnis
+- Plattform **Single-Page-Application**, Redirect-URI:
+  `https://<username>.github.io/<repo>/redirect.html`
+  (**mit `redirect.html`**: MSAL v5 leitet über diese Seite zurück. Die genaue URL zeigt
+  die App auch unter „Einrichtung“. Zum lokalen Testen zusätzlich z. B. `http://localhost:8000/redirect.html`.)
+- API-Berechtigungen, beide **delegiert**, dann Administratorzustimmung erteilen:
+  - Microsoft Graph → `Sites.Selected`
+  - **SharePoint → `Sites.Selected`** (für das Foto, siehe unten)
+- Client-ID und Tenant-ID notieren
+
+### 3. Site-Berechtigung für die App
+Im Graph Explorer (als Admin), einmalig:
+
+```
+POST https://graph.microsoft.com/v1.0/sites/{site-id}/permissions
+{
+  "roles": ["write"],
+  "grantedTo": { "application": { "id": "<client-id>", "displayName": "Haushalts-App" } }
+}
+```
+
+Die Site-ID bekommst du mit
+`GET https://graph.microsoft.com/v1.0/sites/<tenant>.sharepoint.com:/sites/Privat`.
+
+> **Zum Anlegen der Liste reicht „write“ nicht.** Entweder vorübergehend `"roles": ["manage"]`
+> vergeben, die Liste unter „Einrichtung“ anlegen und danach wieder auf `write` zurückstufen
+> (`PATCH /sites/{site-id}/permissions/{permission-id}`), oder die Liste von Hand anlegen (unten).
+
+### 4. Werte eintragen und veröffentlichen
+`config.js` ausfüllen, committen, pushen. Im Repo unter Settings → Pages:
+„Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
+
+### 5. Liste anlegen
+App öffnen → anmelden → „Einrichtung“ → „Verbindung prüfen“ (zeigt Name und URL der
+Website: muss die private sein) → „Liste ‚Belege‘ anlegen“.
+
+**Von Hand** (falls du der App kein `manage` geben willst): Liste „Belege“ mit diesen Spalten.
+Der *Spaltenname beim Anlegen* muss exakt stimmen, weil die App ihn als internen Namen benutzt.
+
+| Spalte | Typ | Einstellungen |
+|---|---|---|
+| Title | (vorhanden) | |
+| Datum | Datum und Uhrzeit | nur Datum, erforderlich |
+| Haendler | Auswahl | Rewe, Edeka, Lidl, Aldi, Netto, Aral, Shell, Esso, Sonstige; **„Eigene Werte zulassen“: Ja**; erforderlich |
+| Kategorie | Auswahl | Lebensmittel, Tanken, Haushalt, Kind, Sonstiges |
+| Betrag | Währung | Euro (Deutschland), 2 Dezimalstellen, erforderlich |
+| Kind | Auswahl | -, Kind 1, Kind 2; Standardwert „-“ |
+
+## Warum SharePoint-REST für das Foto?
+Microsoft Graph kann **keine Anhänge an Listeneinträge** schreiben (es gibt keinen
+`/items/{id}/attachments`-Endpoint). Die App legt den Eintrag über Graph an und hängt das
+Foto danach über die SharePoint-REST-API derselben Website an
+(`/_api/web/lists(guid'…')/items(…)/AttachmentFiles/add`). Die Freigabe aus Schritt 3 gilt
+für beide Schnittstellen, deshalb erreicht die App auch dort nur die private Website.
+
+Schlägt nur das Foto fehl, bleibt der Eintrag gespeichert und die App sagt das deutlich.
+
+## Lokal testen
+```
+python -m http.server 8000
+```
+→ http://localhost:8000 (die Redirect-URI `http://localhost:8000/redirect.html` muss registriert sein).
+
+## Sicherheit
+- Kein Client Secret im Code: SPA mit PKCE. Client-, Tenant- und Site-ID sind öffentlich unbedenklich.
+- Nur `Sites.Selected` (Graph und SharePoint), per Site-Berechtigung an die eine private Website gebunden.
+  Auf die Akademie-Websites hat die App keinen Zugriff.
+- Redirect-URI exakt auf die GitHub-Pages-Adresse beschränkt.
+- Content-Security-Policy: Skripte nur aus dem Repo, Verbindungen nur zu Microsoft-Login, Graph und SharePoint.

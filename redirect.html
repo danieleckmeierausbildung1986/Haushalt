@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'">
+  <title>Anmeldung …</title>
+</head>
+<body>
+  <!-- MSAL v5: Microsoft leitet nach der Anmeldung hierher. Die Seite gibt die
+       Antwort an die App weiter und navigiert zurück. Diese URL ist die Redirect-URI. -->
+  <script src="vendor/msal-redirect-bridge.min.js"></script>
+  <script src="redirect.js"></script>
+</body>
+</html>

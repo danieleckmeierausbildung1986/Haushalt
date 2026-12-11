@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com; frame-src 'self' https://login.microsoftonline.com; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#1f5f5b">
+  <title>Haushalt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Haushalt</span>
+    <nav id="nav" aria-label="Bereiche"></nav>
+    <div id="user"></div>
+  </header>
+  <main id="view">
+    <p class="laden">Lade …</p>
+  </main>
+  <noscript>Diese App braucht JavaScript.</noscript>
+  <script src="vendor/msal-browser.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
