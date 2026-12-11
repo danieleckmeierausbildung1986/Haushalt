@@ -13,7 +13,7 @@ Microsoft-365-Login, ohne Server und ohne Secret.
 | `app.js` | Einstieg: Anmeldung, Navigation, Modul-Registry |
 | `config.js` | Client-ID, Tenant-ID, Site-ID, Auswahlwerte, Händler→Kategorie |
 | `js/auth.js` | MSAL.js (Code Flow mit PKCE), Token holen |
-| `js/api.js` | Microsoft Graph + SharePoint-REST (nur für Anhänge) |
+| `js/api.js` | Microsoft Graph (Liste, Einträge, Foto-Upload) |
 | `js/modules/belege.js` | Formular und Speichern |
 | `js/modules/einrichtung.js` | Verbindung prüfen, Liste anlegen |
 | `redirect.html`, `redirect.js` | Rücksprungseite der Anmeldung (von MSAL v5 verlangt) |
@@ -35,7 +35,6 @@ Neue Website (z. B. „Privat“), du als einziger Besitzer. Getrennt von den We
   die App auch unter „Einrichtung“. Zum lokalen Testen zusätzlich z. B. `http://localhost:8000/redirect.html`.)
 - API-Berechtigungen, beide **delegiert**, dann Administratorzustimmung erteilen:
   - Microsoft Graph → `Sites.Selected`
-  - **SharePoint → `Sites.Selected`** (für das Foto, siehe unten)
 - Client-ID und Tenant-ID notieren
 
 ### 3. Site-Berechtigung für die App
@@ -75,13 +74,14 @@ Der *Spaltenname beim Anlegen* muss exakt stimmen, weil die App ihn als internen
 | Kategorie | Auswahl | Lebensmittel, Tanken, Haushalt, Kind, Sonstiges |
 | Betrag | Währung | Euro (Deutschland), 2 Dezimalstellen, erforderlich |
 | Kind | Auswahl | -, Kind 1, Kind 2; Standardwert „-“ |
+| Foto | Link | Typ „Hyperlink“ (nicht „Bild“) |
 
-## Warum SharePoint-REST für das Foto?
-Microsoft Graph kann **keine Anhänge an Listeneinträge** schreiben (es gibt keinen
-`/items/{id}/attachments`-Endpoint). Die App legt den Eintrag über Graph an und hängt das
-Foto danach über die SharePoint-REST-API derselben Website an
-(`/_api/web/lists(guid'…')/items(…)/AttachmentFiles/add`). Die Freigabe aus Schritt 3 gilt
-für beide Schnittstellen, deshalb erreicht die App auch dort nur die private Website.
+## Wo landen die Fotos?
+Microsoft Graph kann **keine Anhänge an Listeneinträge** schreiben. Die App lädt das Foto deshalb
+über Graph als Datei in den Ordner `Belege-Fotos` der Dokumentenbibliothek der Website und trägt
+den Link in der Spalte „Foto“ des Eintrags ein. Dafür reicht die Rolle `write`.
+(Der Weg über die SharePoint-REST-API `AttachmentFiles/add` wurde mit `Sites.Selected` abgelehnt:
+`UnauthorizedAccessException`, auch mit `manage`.)
 
 Schlägt nur das Foto fehl, bleibt der Eintrag gespeichert und die App sagt das deutlich.
 
@@ -93,7 +93,7 @@ python -m http.server 8000
 
 ## Sicherheit
 - Kein Client Secret im Code: SPA mit PKCE. Client-, Tenant- und Site-ID sind öffentlich unbedenklich.
-- Nur `Sites.Selected` (Graph und SharePoint), per Site-Berechtigung an die eine private Website gebunden.
+- Nur `Sites.Selected` (Graph), per Site-Berechtigung an die eine private Website gebunden.
   Auf die Akademie-Websites hat die App keinen Zugriff.
 - Redirect-URI exakt auf die GitHub-Pages-Adresse beschränkt.
-- Content-Security-Policy: Skripte nur aus dem Repo, Verbindungen nur zu Microsoft-Login, Graph und SharePoint.
+- Content-Security-Policy: Skripte nur aus dem Repo, Verbindungen nur zu Microsoft-Login und Graph.

@@ -22,6 +22,7 @@ export function belegeListDefinition() {
       { name: "Kategorie", displayName: "Kategorie", choice: choice(KATEGORIEN) },
       { name: "Betrag", displayName: "Betrag", required: true, currency: { locale: "de-DE" } },
       { name: "Kind", displayName: "Kind", choice: choice(KINDER), defaultValue: { value: "-" } },
+      { name: "Foto", displayName: "Foto", hyperlinkOrPicture: { isPicture: false } },
     ],
   };
 }

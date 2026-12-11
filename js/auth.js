@@ -6,7 +6,6 @@ import { CONFIG } from "../config.js";
 const msal = window.msal;
 
 export const GRAPH_SCOPES = ["https://graph.microsoft.com/Sites.Selected"];
-export const sharePointScopes = (spOrigin) => [`${spOrigin}/Sites.Selected`];
 
 // MSAL v5 schickt die Antwort von Microsoft an eine eigene Bridge-Seite,
 // die zurück zur App navigiert. Diese URL muss in der App-Registrierung stehen.

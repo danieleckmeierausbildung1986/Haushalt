@@ -19,6 +19,8 @@ export const CONFIG = {
 
   // Fotos vor dem Hochladen verkleinern (längste Kante in Pixeln, 0 = aus)
   fotoMaxKante: 2000,
+  // Ordner in der Dokumentenbibliothek der Website, in den die Fotos kommen
+  fotoOrdner: "Belege-Fotos",
 };
 
 // Auswahlwerte. Werden vom Formular UND von der Einrichtung (Liste anlegen) benutzt.

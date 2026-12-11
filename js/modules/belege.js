@@ -1,7 +1,7 @@
 // Modul „Belege“: Kassenbeleg erfassen und in die SharePoint-Liste schreiben.
 
 import { CONFIG, HAENDLER, KATEGORIEN, KINDER, HAENDLER_KATEGORIE } from "../../config.js";
-import { createListItem, addAttachment, ApiError } from "../api.js";
+import { createListItem, uploadPhoto, setItemLink, ApiError } from "../api.js";
 import { getAccount, onBeforeAuthRedirect, NotLoggedInError } from "../auth.js";
 import { h, todayIso, formatDateDe, parseBetrag, formatEuro, showMessage } from "../ui.js";
 import { shrinkImage } from "../image.js";
@@ -162,13 +162,14 @@ export function render(root, { requireLogin }) {
           const blob = await shrinkImage(datei, CONFIG.fotoMaxKante);
           const endung = blob.type === "image/jpeg" ? "jpg" : (datei.name.split(".").pop() || "jpg");
           const name = `Beleg_${datum.value}_${haendlerWert}`.replace(/[^\wäöüÄÖÜß-]+/g, "_").slice(0, 80) + `.${endung}`;
-          await addAttachment(CONFIG.belegeListName, item.id, name, blob);
+          const hochgeladen = await uploadPhoto(CONFIG.fotoOrdner, name, blob);
+          await setItemLink(CONFIG.belegeListName, item.id, "Foto", hochgeladen.url, hochgeladen.name);
         } catch (err) {
           console.error(err);
           showMessage(meldung, "warnung",
             `Beleg gespeichert (${fields.Title}, ${formatEuro(betragWert)}), aber das Foto konnte nicht angehängt werden: ` +
             `${err.message}${err.detail ? ` (SharePoint: ${err.code ? err.code + " – " : ""}${err.detail})` : ""} ` +
-            `Du kannst es in SharePoint direkt am Eintrag anhängen.`);
+            `Der Eintrag ist trotzdem gespeichert.`);
           zuruecksetzen();
           return;
         }

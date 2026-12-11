@@ -2,7 +2,7 @@
 // Alle Aufrufe laufen direkt aus dem Browser mit dem Token des angemeldeten Nutzers.
 
 import { CONFIG } from "../config.js";
-import { getToken, GRAPH_SCOPES, sharePointScopes } from "./auth.js";
+import { getToken, GRAPH_SCOPES } from "./auth.js";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 
@@ -112,21 +112,27 @@ export async function createListItem(listName, fields) {
 }
 
 /**
- * Hängt eine Datei an einen Listeneintrag.
- * Microsoft Graph kann keine Anhänge an Listeneinträge schreiben, deshalb läuft
- * dieser eine Aufruf über die SharePoint-REST-API derselben Website.
+ * Lädt ein Foto über Microsoft Graph in die Dokumentenbibliothek der Website
+ * (Ordner `folder`) und liefert die Web-Adresse der Datei.
+ * Graph kann keine Anhänge an Listeneinträge schreiben, deshalb liegt das Foto
+ * als Datei in der Bibliothek und der Eintrag verweist darauf.
  */
-export async function addAttachment(listName, itemId, fileName, blob) {
-  const [site, listId] = await Promise.all([getSite(), requireListId(listName)]);
-  const spOrigin = new URL(site.webUrl).origin;
-  const safeName = fileName.replace(/'/g, "''");
-  const url =
-    `${site.webUrl}/_api/web/lists(guid'${listId}')/items(${Number(itemId)})` +
-    `/AttachmentFiles/add(FileName='${encodeURIComponent(safeName)}')`;
-  const res = await authedFetch(url, sharePointScopes(spOrigin), {
-    method: "POST",
-    headers: { Accept: "application/json;odata=nometadata" },
-    body: blob,
+export async function uploadPhoto(folder, fileName, blob) {
+  const path = `${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}`;
+  const res = await authedFetch(
+    `${GRAPH}${sitePath()}/drive/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`,
+    GRAPH_SCOPES,
+    { method: "PUT", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob },
+  );
+  const item = await res.json();
+  return { url: item.webUrl, name: item.name };
+}
+
+/** Trägt den Link zum Foto im Listeneintrag ein (Spalte „Foto“, Typ Hyperlink). */
+export async function setItemLink(listName, itemId, column, url, description) {
+  const listId = await requireListId(listName);
+  return graph(`${sitePath()}/lists/${listId}/items/${Number(itemId)}/fields`, {
+    method: "PATCH",
+    body: { [column]: { Url: url, Description: description } },
   });
-  return res.json();
 }
