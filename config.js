@@ -21,6 +21,8 @@ export const CONFIG = {
   fotoMaxKante: 2000,
   // Ordner in der Dokumentenbibliothek der Website, in den die Fotos kommen
   fotoOrdner: "Belege-Fotos",
+  // Liste für die Ladekosten des E-Autos
+  fahrzeugListName: "Fahrzeugkosten",
 };
 
 // Auswahlwerte. Werden vom Formular UND von der Einrichtung (Liste anlegen) benutzt.

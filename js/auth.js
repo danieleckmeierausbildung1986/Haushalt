@@ -6,6 +6,7 @@ import { CONFIG } from "../config.js";
 const msal = window.msal;
 
 export const GRAPH_SCOPES = ["https://graph.microsoft.com/Sites.Selected"];
+export const CALENDAR_SCOPES = ["https://graph.microsoft.com/Calendars.ReadWrite"];
 
 // MSAL v5 schickt die Antwort von Microsoft an eine eigene Bridge-Seite,
 // die zurück zur App navigiert. Diese URL muss in der App-Registrierung stehen.
@@ -19,6 +20,7 @@ export class NotLoggedInError extends Error {
 }
 
 let pca;
+let weiterleitung;
 
 export function isConfigured() {
   return !/^0{8}-/.test(CONFIG.clientId) && !/^0{8}-/.test(CONFIG.tenantId) && !CONFIG.siteId.startsWith("TENANT");
@@ -78,10 +80,14 @@ export async function getToken(scopes, { forceRefresh = false } = {}) {
     return res.accessToken;
   } catch (err) {
     if (err instanceof msal.InteractionRequiredAuthError || err?.errorCode === "no_tokens_found") {
-      for (const fn of beforeRedirectHooks) {
-        try { fn(); } catch { /* Sichern darf die Anmeldung nicht verhindern */ }
+      // Mehrere gleichzeitige Aufrufe (Dashboard) dürfen nur EINE Weiterleitung starten.
+      if (!weiterleitung) {
+        for (const fn of beforeRedirectHooks) {
+          try { fn(); } catch { /* Sichern darf die Anmeldung nicht verhindern */ }
+        }
+        weiterleitung = pca.acquireTokenRedirect({ scopes, account });
       }
-      await pca.acquireTokenRedirect({ scopes, account });
+      await weiterleitung;
       // Die Seite wird verlassen; dieses Promise löst sich nicht mehr auf.
       return new Promise(() => {});
     }

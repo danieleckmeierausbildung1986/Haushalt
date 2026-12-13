@@ -1,13 +1,14 @@
-// Modul „Einrichtung“: prüft die Verbindung zur privaten Website und legt die Liste „Belege“ an.
-// Wird nur einmal gebraucht.
+// Modul „Einstellungen“: Strompreis, Namen, Kalender und die einmalige Einrichtung in SharePoint.
 
 import { CONFIG, HAENDLER, KATEGORIEN, KINDER } from "../../config.js";
 import { getSite, findListId, createList, ApiError } from "../api.js";
 import { getAccount, REDIRECT_URI } from "../auth.js";
+import { alleOutlookKalender, legeFehlendeKalenderAn, vergissKalender } from "../calendar.js";
+import { getSettings, saveSettings } from "../settings.js";
 import { h, showMessage } from "../ui.js";
 
 export const id = "einrichtung";
-export const title = "Einrichtung";
+export const title = "Einstellungen";
 
 const choice = (choices, extra = {}) => ({ choices, displayAs: "dropDownMenu", allowTextEntry: false, ...extra });
 
@@ -27,55 +28,125 @@ export function belegeListDefinition() {
   };
 }
 
-export function render(root, { requireLogin }) {
-  const ausgabe = h("div", { class: "meldung", role: "status", "aria-live": "polite", hidden: true });
-  const pruefen = h("button", { type: "button" }, "Verbindung prüfen");
-  const anlegen = h("button", { type: "button", class: "primary" }, `Liste „${CONFIG.belegeListName}“ anlegen`);
+export function fahrzeugListDefinition() {
+  const nummer = (name) => ({ name, displayName: name, number: { decimalPlaces: "automatic" } });
+  return {
+    displayName: CONFIG.fahrzeugListName,
+    list: { template: "genericList" },
+    columns: [{ name: "Monat", displayName: "Monat", text: {} }, nummer("kWh"), nummer("Strompreis"), nummer("Kilometerstand")],
+  };
+}
 
-  root.replaceChildren(h("section", { class: "card" },
-    h("h1", {}, "Einrichtung"),
-    h("p", {}, "Einmalig nötig: prüft, ob die App die private SharePoint-Website erreicht, und legt die Liste mit allen Spalten an."),
+export function render(root, { requireLogin }) {
+  const einstellungen = getSettings();
+  const meldungen = () => h("div", { class: "meldung", role: "status", "aria-live": "polite", hidden: true });
+  const feld = (label, el) => h("div", { class: "field" }, h("label", { for: el.id }, label), el);
+
+  // ---- Persönliche Einstellungen (nur in diesem Browser) ------------------
+
+  const preis = h("input", { id: "preis", type: "text", inputMode: "decimal", placeholder: "€ je kWh",
+    value: einstellungen.strompreis == null ? "" : String(einstellungen.strompreis).replace(".", ",") });
+  const namen1 = h("input", { id: "namen1", type: "text", autocomplete: "off", value: einstellungen.namenKind1 });
+  const namen2 = h("input", { id: "namen2", type: "text", autocomplete: "off", value: einstellungen.namenKind2 });
+  const gespeichert = meldungen();
+  const persoenlich = h("form", { class: "card", novalidate: true },
+    h("h1", {}, "Einstellungen"),
+    h("p", { class: "leise" }, "Bleiben nur in diesem Browser. Am Handy bitte noch einmal eintragen."),
+    feld("Strompreis in € je kWh", preis),
+    feld("Vorname(n) für Kind 1 (für die Spracheingabe, mit Komma getrennt)", namen1),
+    feld("Vorname(n) für Kind 2", namen2),
+    h("button", { type: "submit", class: "primary" }, "Speichern"), gespeichert);
+  persoenlich.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const roh = preis.value.trim().replace(",", ".");
+    const wert = roh ? Number(roh) : null;
+    if (wert !== null && !(wert > 0 && wert < 5)) return showMessage(gespeichert, "fehler", "Bitte den Preis je kWh eingeben, z. B. mit Komma in Euro.");
+    saveSettings({ strompreis: wert, namenKind1: namen1.value.trim(), namenKind2: namen2.value.trim() });
+    showMessage(gespeichert, "erfolg", "Gespeichert.");
+  });
+
+  // ---- Outlook-Kalender ---------------------------------------------------
+
+  const arbeit = h("select", { id: "arbeit" }, h("option", { value: "" }, "Standardkalender des Kontos"));
+  const kalStatus = meldungen();
+  const kalAnlegen = h("button", { type: "button", class: "primary" }, "Privat, Kind 1, Kind 2 anlegen");
+  const kalLaden = h("button", { type: "button" }, "Kalender-Liste laden");
+  const kalender = h("section", { class: "card" },
+    h("h2", {}, "Outlook-Kalender"),
+    feld("Welcher Kalender ist ProDrive? (wird nur gelesen)", arbeit),
+    h("div", { class: "button-row" }, kalLaden, kalAnlegen), kalStatus);
+  arbeit.addEventListener("change", () => {
+    saveSettings({ prodriveKalenderId: arbeit.value });
+    vergissKalender();
+    showMessage(kalStatus, "erfolg", "Gespeichert.");
+  });
+
+  // ---- SharePoint ---------------------------------------------------------
+
+  const ausgabe = meldungen();
+  const pruefen = h("button", { type: "button" }, "Verbindung prüfen");
+  const listen = [belegeListDefinition(), fahrzeugListDefinition()].map((def) =>
+    ({ def, knopf: h("button", { type: "button" }, `Liste „${def.displayName}“ anlegen`) }));
+  const sharepoint = h("section", { class: "card" },
+    h("h2", {}, "SharePoint-Einrichtung"),
+    h("p", { class: "leise" }, "Einmalig nötig."),
     h("dl", { class: "werte" },
       h("dt", {}, "Redirect-URI für die App-Registrierung"), h("dd", {}, h("code", {}, REDIRECT_URI)),
-      h("dt", {}, "Site-ID"), h("dd", {}, h("code", {}, CONFIG.siteId)),
-    ),
-    h("div", { class: "button-row" }, pruefen, anlegen),
-    ausgabe,
-  ));
+      h("dt", {}, "Site-ID"), h("dd", {}, h("code", {}, CONFIG.siteId))),
+    h("div", { class: "button-row" }, pruefen, listen.map((l) => l.knopf)),
+    ausgabe);
 
-  const laufen = async (button, fn) => {
-    if (!getAccount()) { requireLogin(); showMessage(ausgabe, "fehler", "Bitte zuerst anmelden."); return; }
+  root.replaceChildren(persoenlich, kalender, sharepoint);
+
+  const laufen = async (button, meldung, fn, fehlertext) => {
+    if (!getAccount()) { requireLogin(); showMessage(meldung, "fehler", "Bitte zuerst anmelden."); return; }
     button.disabled = true;
     try {
       await fn();
     } catch (err) {
       console.error(err);
-      let text = err instanceof ApiError ? err.message : String(err.message ?? err);
-      if (err instanceof ApiError && err.status === 403 && button === anlegen) {
-        text = "Keine Berechtigung, Listen anzulegen. Dafür braucht die App auf der Website die Rolle „manage“ " +
-          "(statt „write“) – oder du legst die Liste einmal von Hand in SharePoint an (siehe README).";
-      }
+      let text = fehlertext?.(err) ?? String(err.message ?? err);
       if (err instanceof ApiError && err.detail && err.detail !== text) text += ` (Details: ${err.detail})`;
-      showMessage(ausgabe, "fehler", text);
+      showMessage(meldung, "fehler", text);
     } finally {
       button.disabled = false;
     }
   };
 
-  pruefen.addEventListener("click", () => laufen(pruefen, async () => {
-    const site = await getSite();
-    const listId = await findListId(CONFIG.belegeListName);
-    showMessage(ausgabe, "erfolg",
-      `Verbunden mit „${site.displayName}“ (${site.webUrl}). ` +
-      (listId ? `Liste „${CONFIG.belegeListName}“ ist vorhanden.` : `Liste „${CONFIG.belegeListName}“ fehlt noch.`));
+  const fuelleKalender = async () => {
+    const alle = await alleOutlookKalender();
+    arbeit.replaceChildren(h("option", { value: "" }, "Standardkalender des Kontos"),
+      ...alle.map((k) => h("option", { value: k.id }, k.name)));
+    arbeit.value = getSettings().prodriveKalenderId;
+    return alle;
+  };
+  kalLaden.addEventListener("click", () => laufen(kalLaden, kalStatus, async () => {
+    const alle = await fuelleKalender();
+    showMessage(kalStatus, "erfolg", `Gefunden: ${alle.map((k) => k.name).join(", ")}.`);
+  }));
+  kalAnlegen.addEventListener("click", () => laufen(kalAnlegen, kalStatus, async () => {
+    const neu = await legeFehlendeKalenderAn();
+    await fuelleKalender();
+    showMessage(kalStatus, "erfolg", neu.length ? `Angelegt: ${neu.join(", ")}.` : "Alle drei Kalender gibt es schon.");
   }));
 
-  anlegen.addEventListener("click", () => laufen(anlegen, async () => {
-    if (await findListId(CONFIG.belegeListName)) {
-      showMessage(ausgabe, "info", `Die Liste „${CONFIG.belegeListName}“ gibt es schon. Nichts zu tun.`);
-      return;
-    }
-    const list = await createList(belegeListDefinition());
-    showMessage(ausgabe, "erfolg", `Liste angelegt: ${list.webUrl ?? list.displayName}`);
+  pruefen.addEventListener("click", () => laufen(pruefen, ausgabe, async () => {
+    const site = await getSite();
+    const stand = await Promise.all(listen.map(async ({ def }) =>
+      `Liste „${def.displayName}“ ${(await findListId(def.displayName)) ? "ist vorhanden" : "fehlt noch"}.`));
+    showMessage(ausgabe, "erfolg", `Verbunden mit „${site.displayName}“ (${site.webUrl}). ${stand.join(" ")}`);
   }));
+
+  for (const { def, knopf } of listen) {
+    knopf.addEventListener("click", () => laufen(knopf, ausgabe, async () => {
+      if (await findListId(def.displayName)) {
+        showMessage(ausgabe, "info", `Die Liste „${def.displayName}“ gibt es schon. Nichts zu tun.`);
+        return;
+      }
+      const list = await createList(def);
+      showMessage(ausgabe, "erfolg", `Liste angelegt: ${list.webUrl ?? list.displayName}`);
+    }, (err) => (err.status === 403
+      ? "Keine Berechtigung, Listen anzulegen. Dafür braucht die App kurz die Rolle „manage“ statt „write“ (siehe README)."
+      : undefined)));
+  }
 }

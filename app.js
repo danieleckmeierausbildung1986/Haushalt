@@ -5,17 +5,36 @@
 
 import { initAuth, isConfigured, getAccount, login, logout } from "./js/auth.js";
 import { h } from "./js/ui.js";
+import * as dashboard from "./js/modules/dashboard.js";
+import * as kalender from "./js/modules/kalender.js";
 import * as belege from "./js/modules/belege.js";
 import * as einrichtung from "./js/modules/einrichtung.js";
+import { getSettings, saveSettings } from "./js/settings.js";
 
-const MODULES = [belege, einrichtung];
-const DEFAULT_MODULE = belege.id;
+const MODULES = [dashboard, kalender, belege, einrichtung];
+const DEFAULT_MODULE = dashboard.id;
 
 const nav = document.getElementById("nav");
 const view = document.getElementById("view");
 const userBox = document.getElementById("user");
 
 let cleanup = null;
+
+// ---- Hell / Dunkel: folgt dem Gerät, bis man selbst umschaltet -------------
+const themeKnopf = document.getElementById("theme");
+const dunkelSystem = matchMedia("(prefers-color-scheme: dark)");
+function zeigeTheme() {
+  const theme = getSettings().theme || (dunkelSystem.matches ? "dark" : "light");
+  document.documentElement.dataset.theme = theme;
+  themeKnopf.textContent = theme === "dark" ? "☀️" : "🌙";
+  themeKnopf.setAttribute("aria-label", theme === "dark" ? "Heller Modus" : "Dunkler Modus");
+}
+themeKnopf.addEventListener("click", () => {
+  saveSettings({ theme: document.documentElement.dataset.theme === "dark" ? "light" : "dark" });
+  zeigeTheme();
+});
+dunkelSystem.addEventListener("change", zeigeTheme);
+zeigeTheme();
 
 function requireLogin() {
   userBox.querySelector("button")?.focus();
@@ -39,6 +58,7 @@ function route() {
   const wanted = location.hash.slice(1);
   const mod = MODULES.find((m) => m.id === wanted) ?? MODULES.find((m) => m.id === DEFAULT_MODULE);
   renderNav(mod.id);
+  view.className = `seite-${mod.id}`;
   if (typeof cleanup === "function") cleanup();
   cleanup = mod.render(view, { requireLogin });
   if (!getAccount()) {

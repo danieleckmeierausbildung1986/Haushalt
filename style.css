@@ -1,26 +1,31 @@
 :root {
-  --bg: #f4f2ee;
+  --bg: #f5f6f8;
   --card: #ffffff;
-  --text: #1d2321;
-  --muted: #5d6763;
-  --line: #d9d6cf;
-  --accent: #1f5f5b;
+  --text: #1c2329;
+  --muted: #5f6b75;
+  --line: #e3e7eb;
+  --accent: #28536b;
   --accent-text: #ffffff;
+  --privat: #2f6fd6; --kind1: #2e8b57; --kind2: #e07b1a; --prodrive: #7b848d;
+  --c0: #2e8b57; --c1: #e07b1a; --c2: #2f6fd6; --c3: #8a5cc2; --c4: #7b848d;
   --ok-bg: #e3f2e6; --ok: #1d5b2a;
   --err-bg: #fbe5e3; --err: #8a1f14;
   --warn-bg: #fdf1d8; --warn: #6b4a00;
   --info-bg: #e5eef5; --info: #1e4563;
-  --radius: 10px;
-  color-scheme: light dark;
+  --radius: 16px;
+  --schatten: 0 1px 2px rgb(16 32 48 / 0.06), 0 6px 20px rgb(16 32 48 / 0.05);
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #151918; --card: #1f2523; --text: #e7ebe9; --muted: #9aa5a0; --line: #36403c;
-    --accent: #5fb3aa; --accent-text: #0d1716;
-    --ok-bg: #173323; --ok: #a6dcb3; --err-bg: #3d1c18; --err: #f2b1a8;
-    --warn-bg: #3a2f12; --warn: #f0d38c; --info-bg: #182c3b; --info: #a9cbe6;
-  }
+:root[data-theme="dark"] {
+  --bg: #12161a; --card: #1b2127; --text: #e6eaee; --muted: #98a4ae; --line: #2c353d;
+  --accent: #7fb3d0; --accent-text: #0e1a22;
+  --privat: #6ea0f0; --kind1: #5cc489; --kind2: #f2a04e; --prodrive: #9aa4ad;
+  --c0: #5cc489; --c1: #f2a04e; --c2: #6ea0f0; --c3: #b592e3; --c4: #9aa4ad;
+  --ok-bg: #173323; --ok: #a6dcb3; --err-bg: #3d1c18; --err: #f2b1a8;
+  --warn-bg: #3a2f12; --warn: #f0d38c; --info-bg: #182c3b; --info: #a9cbe6;
+  --schatten: none;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -68,7 +73,7 @@ h1 { font-size: 1.3rem; margin: 0 0 1rem; }
 label { font-weight: 600; font-size: 0.95rem; }
 
 input, select, button { font: inherit; color: inherit; }
-input[type="text"], input[type="date"], select {
+input[type="text"], input[type="date"], input[type="time"], select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.7rem;
@@ -97,7 +102,7 @@ button {
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 button.link { background: none; border: none; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; }
 button:disabled { opacity: 0.6; cursor: progress; }
-form button[type="submit"] { width: 100%; }
+form > button[type="submit"] { width: 100%; }
 .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
 
 .meldung { margin: 1rem 0 0; padding: 0.75rem 0.9rem; border-radius: 8px; }
@@ -112,3 +117,98 @@ main > .meldung:first-child { margin: 0 0 1rem; }
 .werte dd { margin: 0.2rem 0 0; }
 .werte code { word-break: break-all; font-size: 0.85rem; }
 .laden { color: var(--muted); }
+
+/* ---- Gemeinsamer Stil ---------------------------------------------------- */
+.card { box-shadow: var(--schatten); }
+main > .card + .card { margin-top: 1rem; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
+h3 { font-size: 0.9rem; margin: 1.25rem 0 0.5rem; }
+button, input, select { border-radius: 10px; }
+.leise, small { color: var(--muted); }
+small { font-size: 0.82rem; }
+.theme { min-height: 2.25rem; padding: 0.2rem 0.6rem; }
+#nav { overflow-x: auto; }
+main.seite-uebersicht, main.seite-kalender { max-width: 68rem; }
+
+/* Farbzuordnung: jede Klasse setzt nur --f */
+.k-privat { --f: var(--privat); } .k-kind1 { --f: var(--kind1); } .k-kind2 { --f: var(--kind2); } .k-prodrive { --f: var(--prodrive); }
+.c0 { --f: var(--c0); } .c1 { --f: var(--c1); } .c2 { --f: var(--c2); } .c3 { --f: var(--c3); } .c4 { --f: var(--c4); }
+
+/* ---- Kalender ------------------------------------------------------------ */
+.kopfzeile { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+.kopfzeile h2 { margin: 0; text-transform: capitalize; }
+.blaettern, .umschalter { display: flex; gap: 0.25rem; }
+.umschalter { margin-left: auto; }
+.umschalter [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.legende { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0; font-size: 0.85rem; color: var(--muted); }
+.legende li::before, .liste li[class]::before { content: ""; flex: none; display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--f); margin-right: 0.4rem; }
+
+.raster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.raster-kopf { font-size: 0.8rem; color: var(--muted); text-align: center; }
+.tag { border: 1px solid var(--line); border-radius: 10px; min-height: 6rem; padding: 3px; overflow: hidden; }
+.raster.woche .tag { min-height: 10rem; }
+.tag.fremd { opacity: 0.45; }
+.tag-kopf { font-size: 0.8rem; font-weight: 600; text-align: center; border-radius: 7px; padding: 1px 0; }
+.tag.heute { border-color: var(--accent); }
+.tag.heute .tag-kopf { background: var(--accent); color: var(--accent-text); }
+.tag ul { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.termin { border-left: 3px solid var(--f); background: color-mix(in srgb, var(--f) 16%, transparent); border-radius: 5px; padding: 1px 4px; font-size: 0.76rem; line-height: 1.3; overflow-wrap: anywhere; }
+.termin-zeit { display: block; color: var(--muted); }
+.mehr { font-size: 0.72rem; color: var(--muted); }
+.vorschau { display: block; color: inherit; text-decoration: none; }
+.vorschau .raster.woche .tag { min-height: 6rem; }
+
+.eingabe-zeile { display: flex; gap: 0.5rem; }
+.eingabe-zeile input { flex: 1; min-width: 0; }
+.mikro.hoert { background: var(--err-bg); border-color: var(--err); }
+.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 0.75rem; }
+.card.pruefen { border: 2px solid var(--accent); }
+
+/* ---- Dashboard ----------------------------------------------------------- */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
+.kachel { min-width: 0; }
+.kachel.breit { grid-column: 1 / -1; }
+.liste { list-style: none; padding: 0; margin: 0; }
+.liste li { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
+.liste li:first-child { border-top: 0; }
+.liste li[class]::before { margin-right: 0; align-self: center; }
+.liste-datum { flex: none; width: 6.5rem; color: var(--muted); font-size: 0.9rem; }
+.liste-titel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kennzahlen { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-bottom: 0.5rem; }
+.kennzahl { display: flex; flex-direction: column; }
+.kennzahl strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.kennzahl span { color: var(--muted); font-size: 0.85rem; }
+
+.ring { display: block; width: 11rem; margin: 0 auto 0.75rem; }
+.ring-grund, .ring-teil { fill: none; stroke-width: 16; }
+.ring-grund { stroke: var(--line); }
+.ring-teil { stroke: var(--f); }
+.ring-text { fill: var(--text); font-size: 12px; font-weight: 700; }
+.saeulen { display: block; width: 100%; max-height: 11rem; }
+.saeulen rect { fill: var(--f); }
+.saeulen text { fill: var(--muted); font-size: 9px; }
+
+/* ---- Schmale Bildschirme: Woche untereinander ---------------------------- */
+@media (max-width: 40rem) {
+  .raster.woche { grid-template-columns: 1fr; }
+  .raster.woche .tag { min-height: 0; }
+  .raster.woche .tag-kopf { text-align: left; padding: 1px 6px; }
+  .termin-zeit { display: inline; margin-right: 0.3rem; }
+  .raster.monat .termin { font-size: 0.65rem; padding: 0 2px; }
+  .raster.monat .termin-zeit { display: none; }
+}
+main a { color: var(--accent); }
+main a.vorschau { color: inherit; }
+@media (max-width: 40rem) {
+  .topbar { row-gap: 0.4rem; }
+  .brand { flex: 1; }
+  .user-name { display: none; }
+  #nav { order: 3; flex-basis: 100%; }
+  .vorschau .raster.woche .tag { min-height: 0; }
+}
+@media (max-width: 40rem) {
+  #nav { gap: 0; }
+  #nav a { padding: 0.35rem 0.55rem; }
+  .liste-datum { width: 5.2rem; }
+}

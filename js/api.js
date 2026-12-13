@@ -58,14 +58,27 @@ async function authedFetch(url, scopes, init = {}) {
   }
 }
 
-export async function graph(path, { method = "GET", body } = {}) {
-  const init = { method, headers: {} };
+export async function graph(path, { method = "GET", body, scopes = GRAPH_SCOPES, headers = {} } = {}) {
+  const init = { method, headers: { ...headers } };
   if (body !== undefined) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }
-  const res = await authedFetch(`${GRAPH}${path}`, GRAPH_SCOPES, init);
+  // @odata.nextLink ist schon eine vollständige Adresse
+  const url = path.startsWith(`${GRAPH}/`) ? path : `${GRAPH}${path}`;
+  const res = await authedFetch(url, scopes, init);
   return res.status === 204 ? null : res.json();
+}
+
+/** Alle Seiten einer Graph-Liste einsammeln. */
+export async function graphAll(path, options) {
+  const alle = [];
+  for (let next = path; next; ) {
+    const res = await graph(next, options);
+    alle.push(...res.value);
+    next = res["@odata.nextLink"];
+  }
+  return alle;
 }
 
 // ---- Website und Listen ----------------------------------------------------
@@ -135,4 +148,16 @@ export async function setItemLink(listName, itemId, column, url) {
     method: "PATCH",
     body: { [column]: url },
   });
+}
+
+/** Alle Einträge einer Liste, jeweils nur die Felder (plus id). */
+export async function getListItems(listName) {
+  const listId = await requireListId(listName);
+  const items = await graphAll(`${sitePath()}/lists/${listId}/items?$expand=fields&$top=500`);
+  return items.map((i) => ({ ...i.fields, id: i.id }));
+}
+
+export async function updateListItem(listName, itemId, fields) {
+  const listId = await requireListId(listName);
+  return graph(`${sitePath()}/lists/${listId}/items/${Number(itemId)}/fields`, { method: "PATCH", body: fields });
 }

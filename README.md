@@ -85,6 +85,18 @@ die Web-Adresse in der Textspalte „Foto“ des Eintrags ein. (Eine Hyperlink-S
 
 Schlägt nur das Foto fehl, bleibt der Eintrag gespeichert und die App sagt das deutlich.
 
+## Kalender und Übersicht
+- Zusätzliche delegierte Graph-Berechtigung `Calendars.ReadWrite` (mit Administratorzustimmung). Sie gilt für
+  **alle** Kalender des Kontos; dass der Arbeitskalender nur gelesen wird, stellt die App selbst sicher.
+- „Privat“, „Kind 1“, „Kind 2“ legt die App per Knopfdruck an. ProDrive ist standardmäßig der Standardkalender
+  des Kontos (änderbar unter „Einstellungen“).
+- Spracheingabe über die Web Speech API des Browsers (Chrome/Edge/Safari; die Aufnahme verarbeitet der Browser-Hersteller).
+- Vornamen für die Spracherkennung werden nur im Browser gespeichert, nie im Code.
+- Liste „Fahrzeugkosten“ (Monat: Textzeile; kWh, Strompreis, Kilometerstand: Zahl) unter „Einstellungen“
+  anlegen (braucht kurz `manage`, wie bei „Belege“) oder von Hand.
+- Diagramme sind eigenes SVG (`js/charts.js`), keine fremde Bibliothek.
+- Test der Spracherkennung: `node test/parse.test.mjs`
+
 ## Lokal testen
 ```
 python -m http.server 8000
@@ -93,7 +105,7 @@ python -m http.server 8000
 
 ## Sicherheit
 - Kein Client Secret im Code: SPA mit PKCE. Client-, Tenant- und Site-ID sind öffentlich unbedenklich.
-- Nur `Sites.Selected` (Graph), per Site-Berechtigung an die eine private Website gebunden.
+- SharePoint nur über `Sites.Selected` (dazu `Calendars.ReadWrite` für die Kalender), per Site-Berechtigung an die eine private Website gebunden.
   Auf die Akademie-Websites hat die App keinen Zugriff.
 - Redirect-URI exakt auf die GitHub-Pages-Adresse beschränkt.
 - Content-Security-Policy: Skripte nur aus dem Repo, Verbindungen nur zu Microsoft-Login und Graph.
