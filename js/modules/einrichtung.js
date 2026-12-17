@@ -28,15 +28,6 @@ export function belegeListDefinition() {
   };
 }
 
-export function fahrzeugListDefinition() {
-  const nummer = (name) => ({ name, displayName: name, number: { decimalPlaces: "automatic" } });
-  return {
-    displayName: CONFIG.fahrzeugListName,
-    list: { template: "genericList" },
-    columns: [{ name: "Monat", displayName: "Monat", text: {} }, nummer("kWh"), nummer("Strompreis"), nummer("Kilometerstand")],
-  };
-}
-
 export function render(root, { requireLogin }) {
   const einstellungen = getSettings();
   const meldungen = () => h("div", { class: "meldung", role: "status", "aria-live": "polite", hidden: true });
@@ -44,24 +35,18 @@ export function render(root, { requireLogin }) {
 
   // ---- Persönliche Einstellungen (nur in diesem Browser) ------------------
 
-  const preis = h("input", { id: "preis", type: "text", inputMode: "decimal", placeholder: "€ je kWh",
-    value: einstellungen.strompreis == null ? "" : String(einstellungen.strompreis).replace(".", ",") });
   const namen1 = h("input", { id: "namen1", type: "text", autocomplete: "off", value: einstellungen.namenKind1 });
   const namen2 = h("input", { id: "namen2", type: "text", autocomplete: "off", value: einstellungen.namenKind2 });
   const gespeichert = meldungen();
   const persoenlich = h("form", { class: "card", novalidate: true },
     h("h1", {}, "Einstellungen"),
     h("p", { class: "leise" }, "Bleiben nur in diesem Browser. Am Handy bitte noch einmal eintragen."),
-    feld("Strompreis in € je kWh", preis),
     feld("Vorname(n) für Kind 1 (für die Spracheingabe, mit Komma getrennt)", namen1),
     feld("Vorname(n) für Kind 2", namen2),
     h("button", { type: "submit", class: "primary" }, "Speichern"), gespeichert);
   persoenlich.addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const roh = preis.value.trim().replace(",", ".");
-    const wert = roh ? Number(roh) : null;
-    if (wert !== null && !(wert > 0 && wert < 5)) return showMessage(gespeichert, "fehler", "Bitte den Preis je kWh eingeben, z. B. mit Komma in Euro.");
-    saveSettings({ strompreis: wert, namenKind1: namen1.value.trim(), namenKind2: namen2.value.trim() });
+    saveSettings({ namenKind1: namen1.value.trim(), namenKind2: namen2.value.trim() });
     showMessage(gespeichert, "erfolg", "Gespeichert.");
   });
 
@@ -85,7 +70,7 @@ export function render(root, { requireLogin }) {
 
   const ausgabe = meldungen();
   const pruefen = h("button", { type: "button" }, "Verbindung prüfen");
-  const listen = [belegeListDefinition(), fahrzeugListDefinition()].map((def) =>
+  const listen = [belegeListDefinition()].map((def) =>
     ({ def, knopf: h("button", { type: "button" }, `Liste „${def.displayName}“ anlegen`) }));
   const sharepoint = h("section", { class: "card" },
     h("h2", {}, "SharePoint-Einrichtung"),

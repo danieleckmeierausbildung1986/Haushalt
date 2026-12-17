@@ -2,7 +2,7 @@
 // stehen deshalb nie im öffentlichen Code, auch nicht die Namen der Kinder.
 
 const KEY = "haushalt.einstellungen";
-const STANDARD = { theme: "", strompreis: null, namenKind1: "", namenKind2: "", prodriveKalenderId: "" };
+const STANDARD = { theme: "", namenKind1: "", namenKind2: "", prodriveKalenderId: "" };
 
 export function getSettings() {
   try {

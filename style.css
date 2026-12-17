@@ -166,9 +166,15 @@ main.seite-uebersicht, main.seite-kalender { max-width: 68rem; }
 .card.pruefen { border: 2px solid var(--accent); }
 
 /* ---- Dashboard ----------------------------------------------------------- */
-.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
+.kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.kacheln-zeile { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; align-items: start; }
+.kacheln-zeile.klein .kennzahl strong { font-size: 1.25rem; }
 .kachel { min-width: 0; }
-.kachel.breit { grid-column: 1 / -1; }
+.kachel.zwei { grid-column: span 2; }
+.budget { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; }
+.budget .ring { margin: 0; flex: none; }
+.budget .liste { flex: 1; min-width: 12rem; }
+@media (max-width: 60rem) { .kacheln { grid-template-columns: 1fr; } .kachel.zwei { grid-column: auto; } }
 .liste { list-style: none; padding: 0; margin: 0; }
 .liste li { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
 .liste li:first-child { border-top: 0; }

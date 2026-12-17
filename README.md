@@ -92,7 +92,6 @@ Schlägt nur das Foto fehl, bleibt der Eintrag gespeichert und die App sagt das 
   des Kontos (änderbar unter „Einstellungen“).
 - Spracheingabe über die Web Speech API des Browsers (Chrome/Edge/Safari; die Aufnahme verarbeitet der Browser-Hersteller).
 - Vornamen für die Spracherkennung werden nur im Browser gespeichert, nie im Code.
-- Liste „Fahrzeugkosten“ (Monat: Textzeile; kWh, Strompreis, Kilometerstand: Zahl) unter „Einstellungen“
   anlegen (braucht kurz `manage`, wie bei „Belege“) oder von Hand.
 - **Schließtage aus PDF** (Reiter Kalender): Das PDF wird nur im Browser gelesen (pdf.js 6.5.438 von Mozilla, Apache-2.0,
   als `vendor/pdfjs/pdf.min.js` und `pdf.worker.min.js`, siehe `vendor/pdfjs/LICENSE`). Erkannt werden Daten wie „24.12.2026“,
