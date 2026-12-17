@@ -56,6 +56,28 @@ function schliesstageKarte(nachDemEintragen = () => {}) {
     h("p", { class: "meldung warnung" }, "Der ProDrive-Kalender ist dein Arbeitskalender. Hier wird erst geschrieben, wenn du unten auf „eintragen“ klickst."),
     eintragen);
   let zeilen = [];
+  const listenFeld = h("textarea", { id: "pdf-liste", rows: 6, placeholder: "z. B.\n04.01.2027 - 05.01.2027 vereinbart" });
+  const listePruefen = h("button", { type: "button" }, "Liste prüfen");
+
+  const pruefe = (text) => {
+    const tage = findeSchliesstage(text);
+    if (!tage.length) {
+      return showMessage(meldung, "warnung", text.trim()
+        ? "Ich habe keine Schließtage gefunden. Ich erkenne Angaben wie „24.12.2026“, „27.–31.12.“ oder „24. Dezember“."
+        : "In diesem PDF steht kein lesbarer Text. Vermutlich ist es ein Scan (nur Bild). Du kannst die Tage unten auch als Liste einfügen.");
+    }
+    zeilen = tage.map((t) => {
+      const haken = h("input", { type: "checkbox", checked: true, "aria-label": `${t.von} übernehmen` });
+      return { ...t, haken };
+    });
+    liste.replaceChildren(h("ul", { class: "liste" }, zeilen.map((z) => h("li", {},
+      h("label", { class: "haken" }, z.haken,
+        h("span", { class: "liste-datum" }, z.bis === z.von ? formatDateDe(z.von) : `${formatDateDe(z.von)} – ${formatDateDe(z.bis)}`),
+        h("span", { class: "liste-titel" }, z.bezeichnung || "")))))
+    );
+    optionen.hidden = false; eintragen.hidden = false;
+    showMessage(meldung, "info", `${tage.length} Einträge gefunden. Bitte prüfen, nicht Passendes abwählen. Noch ist nichts eingetragen.`);
+  };
 
   datei.addEventListener("change", async () => {
     const pdf = datei.files?.[0];
@@ -63,28 +85,16 @@ function schliesstageKarte(nachDemEintragen = () => {}) {
     if (!pdf) return showMessage(meldung, null);
     showMessage(meldung, "info", "Lese das PDF …");
     try {
-      const text = await liesPdfText(pdf);
-      const tage = findeSchliesstage(text);
-      if (!tage.length) {
-        return showMessage(meldung, "warnung", text.trim()
-          ? "Ich habe keine Schließtage gefunden. Ich erkenne Angaben wie „24.12.2026“, „27.–31.12.“ oder „24. Dezember“."
-          : "In diesem PDF steht kein lesbarer Text. Vermutlich ist es ein Scan (nur Bild).");
-      }
-      zeilen = tage.map((t) => {
-        const haken = h("input", { type: "checkbox", checked: true, "aria-label": `${t.von} übernehmen` });
-        return { ...t, haken };
-      });
-      liste.replaceChildren(h("ul", { class: "liste" }, zeilen.map((z) => h("li", {},
-        h("label", { class: "haken" }, z.haken,
-          h("span", { class: "liste-datum" }, z.bis === z.von ? formatDateDe(z.von) : `${formatDateDe(z.von)} – ${formatDateDe(z.bis)}`),
-          h("span", { class: "liste-titel" }, z.bezeichnung || "")))))
-      );
-      optionen.hidden = false; eintragen.hidden = false;
-      showMessage(meldung, "info", `${tage.length} Einträge gefunden. Bitte prüfen, nicht Passendes abwählen. Noch ist nichts eingetragen.`);
+      pruefe(await liesPdfText(pdf));
     } catch (err) {
       console.error(err);
       showMessage(meldung, "fehler", `Das PDF konnte nicht gelesen werden. ${err.message ?? err}`);
     }
+  });
+
+  listePruefen.addEventListener("click", () => {
+    liste.replaceChildren(); optionen.hidden = true; eintragen.hidden = true;
+    pruefe(listenFeld.value);
   });
 
   eintragen.addEventListener("click", async () => {
@@ -100,7 +110,7 @@ function schliesstageKarte(nachDemEintragen = () => {}) {
         berichte.push(`${KALENDER.find((k) => k.key === key).name}: ${r.filter((x) => x === "neu").length} neu, ${r.filter((x) => x === "vorhanden").length} schon vorhanden`);
       }
       showMessage(meldung, "erfolg", `Eingetragen. ${berichte.join(". ")}.`);
-      liste.replaceChildren(); optionen.hidden = true; eintragen.hidden = true; datei.value = "";
+      liste.replaceChildren(); optionen.hidden = true; eintragen.hidden = true; datei.value = ""; listenFeld.value = "";
       nachDemEintragen();
     } catch (err) {
       console.error(err);
@@ -114,6 +124,7 @@ function schliesstageKarte(nachDemEintragen = () => {}) {
     h("h2", {}, "Schließtage aus PDF"),
     h("p", { class: "leise" }, "Das PDF wird nur in deinem Browser gelesen und nirgends hochgeladen."),
     h("div", { class: "field" }, h("label", { for: "pdf" }, "PDF auswählen"), datei),
+    h("div", { class: "field" }, h("label", { for: "pdf-liste" }, "Oder Liste einfügen (ein Eintrag pro Zeile)"), listenFeld, listePruefen),
     meldung, liste, optionen);
 }
 
