@@ -28,3 +28,11 @@ assert.equal(b.end.dateTime, "2027-02-16T00:00:00");
 assert.equal(b.recurrence.pattern.type, "absoluteYearly");
 assert.equal(terminBody({ titel: "x", datum: "2027-12-31", zeit: "23:30" }, "Europe/Berlin").end.dateTime, "2028-01-01T00:30:00");
 console.log("Alle Tests bestanden.");
+
+// Mehrtägiger ganztägiger Urlaub: Ende ist der Tag NACH dem letzten Urlaubstag
+const u = terminBody({ titel: "Schließtag", datum: "2026-12-28", bis: "2026-12-31", abwesend: true }, "Europe/Berlin");
+assert.equal(u.start.dateTime, "2026-12-28T00:00:00");
+assert.equal(u.end.dateTime, "2027-01-01T00:00:00");
+assert.equal(u.showAs, "oof");
+assert.equal(u.isAllDay, true);
+console.log("Urlaub-Test bestanden.");

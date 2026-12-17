@@ -1,7 +1,9 @@
 // Modul „Kalender“: Wochen- und Monatsansicht der vier Outlook-Kalender,
 // neue Termine per Formular oder Sprache.
 
-import { KALENDER, ladeKalender, ladeTermine, legeFehlendeKalenderAn, erstelleTermin, amTag } from "../calendar.js";
+import { KALENDER, ladeKalender, ladeTermine, legeFehlendeKalenderAn, erstelleTermin, traegeUrlaubEin, amTag } from "../calendar.js";
+import { liesPdfText } from "../pdf.js";
+import { findeSchliesstage } from "../schliesstage.js";
 import { getAccount } from "../auth.js";
 import { getSettings } from "../settings.js";
 import { parseTermin } from "../parse.js";
@@ -36,6 +38,83 @@ export function raster(termine, start, anzahl, { monat, maxProTag = Infinity } =
         h("div", { class: "tag-kopf" }, istWoche ? `${WOCHENTAGE[i % 7]} ${tagKurz(tag)}` : String(tag.getDate())),
         h("ul", {}, passend.slice(0, maxProTag).map(terminChip), rest > 0 && h("li", { class: "mehr" }, `+${rest} weitere`)));
     }));
+}
+
+/** Schließtage aus einem PDF auslesen, prüfen und als Urlaub eintragen. */
+function schliesstageKarte(nachDemEintragen = () => {}) {
+  const datei = h("input", { id: "pdf", type: "file", accept: "application/pdf,.pdf" });
+  const meldung = h("div", { class: "meldung", role: "status", "aria-live": "polite", hidden: true });
+  const liste = h("div", {});
+  const titelFeld = h("input", { id: "pdf-titel", type: "text", value: "Schließtag", maxLength: 100 });
+  const privat = h("input", { id: "pdf-privat", type: "checkbox", checked: true });
+  const arbeit = h("input", { id: "pdf-arbeit", type: "checkbox", checked: true });
+  const eintragen = h("button", { type: "button", class: "primary", hidden: true }, "Ausgewählte eintragen");
+  const optionen = h("div", { hidden: true },
+    h("div", { class: "field" }, h("label", { for: "pdf-titel" }, "Titel im Kalender"), titelFeld),
+    h("p", {}, h("label", { class: "haken" }, privat, " in Kalender „Privat“"), h("br"),
+      h("label", { class: "haken" }, arbeit, " in den ProDrive-Kalender")),
+    h("p", { class: "meldung warnung" }, "Der ProDrive-Kalender ist dein Arbeitskalender. Hier wird erst geschrieben, wenn du unten auf „eintragen“ klickst."),
+    eintragen);
+  let zeilen = [];
+
+  datei.addEventListener("change", async () => {
+    const pdf = datei.files?.[0];
+    liste.replaceChildren(); optionen.hidden = true; eintragen.hidden = true;
+    if (!pdf) return showMessage(meldung, null);
+    showMessage(meldung, "info", "Lese das PDF …");
+    try {
+      const text = await liesPdfText(pdf);
+      const tage = findeSchliesstage(text);
+      if (!tage.length) {
+        return showMessage(meldung, "warnung", text.trim()
+          ? "Ich habe keine Schließtage gefunden. Ich erkenne Angaben wie „24.12.2026“, „27.–31.12.“ oder „24. Dezember“."
+          : "In diesem PDF steht kein lesbarer Text. Vermutlich ist es ein Scan (nur Bild).");
+      }
+      zeilen = tage.map((t) => {
+        const haken = h("input", { type: "checkbox", checked: true, "aria-label": `${t.von} übernehmen` });
+        return { ...t, haken };
+      });
+      liste.replaceChildren(h("ul", { class: "liste" }, zeilen.map((z) => h("li", {},
+        h("label", { class: "haken" }, z.haken,
+          h("span", { class: "liste-datum" }, z.bis === z.von ? formatDateDe(z.von) : `${formatDateDe(z.von)} – ${formatDateDe(z.bis)}`),
+          h("span", { class: "liste-titel" }, z.bezeichnung || "")))))
+      );
+      optionen.hidden = false; eintragen.hidden = false;
+      showMessage(meldung, "info", `${tage.length} Einträge gefunden. Bitte prüfen, nicht Passendes abwählen. Noch ist nichts eingetragen.`);
+    } catch (err) {
+      console.error(err);
+      showMessage(meldung, "fehler", `Das PDF konnte nicht gelesen werden. ${err.message ?? err}`);
+    }
+  });
+
+  eintragen.addEventListener("click", async () => {
+    const auswahl = zeilen.filter((z) => z.haken.checked).map((z) => ({
+      von: z.von, bis: z.bis, titel: [titelFeld.value.trim() || "Schließtag", z.bezeichnung].filter(Boolean).join(": ") }));
+    const ziele = [privat.checked && "privat", arbeit.checked && "prodrive"].filter(Boolean);
+    if (!auswahl.length || !ziele.length) return showMessage(meldung, "fehler", "Bitte mindestens einen Eintrag und einen Kalender auswählen.");
+    eintragen.disabled = true;
+    const berichte = [];
+    try {
+      for (const key of ziele) {
+        const r = await traegeUrlaubEin(key, auswahl);
+        berichte.push(`${KALENDER.find((k) => k.key === key).name}: ${r.filter((x) => x === "neu").length} neu, ${r.filter((x) => x === "vorhanden").length} schon vorhanden`);
+      }
+      showMessage(meldung, "erfolg", `Eingetragen. ${berichte.join(". ")}.`);
+      liste.replaceChildren(); optionen.hidden = true; eintragen.hidden = true; datei.value = "";
+      nachDemEintragen();
+    } catch (err) {
+      console.error(err);
+      showMessage(meldung, "fehler", `Nicht vollständig eingetragen. ${[...berichte, err.message].join(". ")}`);
+    } finally {
+      eintragen.disabled = false;
+    }
+  });
+
+  return h("section", { class: "card" },
+    h("h2", {}, "Schließtage aus PDF"),
+    h("p", { class: "leise" }, "Das PDF wird nur in deinem Browser gelesen und nirgends hochgeladen."),
+    h("div", { class: "field" }, h("label", { for: "pdf" }, "PDF auswählen"), datei),
+    meldung, liste, optionen);
 }
 
 export function render(root, { requireLogin }) {
@@ -141,7 +220,7 @@ export function render(root, { requireLogin }) {
         titelZeile,
         h("div", { class: "umschalter" }, umschalter)),
       legende(), status, inhalt),
-    form);
+    form, schliesstageKarte(() => laden()));
 
   async function laden() {
     const nr = ++anfrage;

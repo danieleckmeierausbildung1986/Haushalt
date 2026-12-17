@@ -94,8 +94,12 @@ Schlägt nur das Foto fehl, bleibt der Eintrag gespeichert und die App sagt das 
 - Vornamen für die Spracherkennung werden nur im Browser gespeichert, nie im Code.
 - Liste „Fahrzeugkosten“ (Monat: Textzeile; kWh, Strompreis, Kilometerstand: Zahl) unter „Einstellungen“
   anlegen (braucht kurz `manage`, wie bei „Belege“) oder von Hand.
+- **Schließtage aus PDF** (Reiter Kalender): Das PDF wird nur im Browser gelesen (pdf.js 6.5.438 von Mozilla, Apache-2.0,
+  als `vendor/pdfjs/pdf.min.js` und `pdf.worker.min.js`, siehe `vendor/pdfjs/LICENSE`). Erkannt werden Daten wie „24.12.2026“,
+  „27.–31.12.“ oder „24. Dezember“; gescannte PDFs ohne Text gehen nicht. Die Liste wird vor dem Eintragen geprüft.
+  Nur dieser Import schreibt (als ganztägig „Abwesend“) auch in den ProDrive-Kalender; das normale Terminformular nicht.
 - Diagramme sind eigenes SVG (`js/charts.js`), keine fremde Bibliothek.
-- Test der Spracherkennung: `node test/parse.test.mjs`
+- Tests: `node test/parse.test.mjs` und `node test/schliesstage.test.mjs`
 
 ## Lokal testen
 ```

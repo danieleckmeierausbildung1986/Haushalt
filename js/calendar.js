@@ -87,7 +87,7 @@ export function amTag(termin, tag) {
 }
 
 /** Request-Body für POST /events. Ohne Uhrzeit ganztägig, sonst eine Stunde. */
-export function terminBody({ titel, datum, zeit, jaehrlich }, zone = zeitzone()) {
+export function terminBody({ titel, datum, bis, zeit, jaehrlich, abwesend }, zone = zeitzone()) {
   const tag = ausIso(datum);
   const body = { subject: titel, isAllDay: !zeit };
   if (zeit) {
@@ -98,8 +98,9 @@ export function terminBody({ titel, datum, zeit, jaehrlich }, zone = zeitzone())
     body.end = { dateTime: `${isoTag(ende)}T${hm}:00`, timeZone: zone };
   } else {
     body.start = { dateTime: `${datum}T00:00:00`, timeZone: zone };
-    body.end = { dateTime: `${isoTag(plusTage(tag, 1))}T00:00:00`, timeZone: zone };
+    body.end = { dateTime: `${isoTag(plusTage(ausIso(bis || datum), 1))}T00:00:00`, timeZone: zone };
   }
+  if (abwesend) body.showAs = "oof"; // in Outlook als „Abwesend“ markiert
   if (jaehrlich) {
     body.recurrence = {
       pattern: { type: "absoluteYearly", interval: 1, dayOfMonth: tag.getDate(), month: tag.getMonth() + 1 },
@@ -115,4 +116,29 @@ export async function erstelleTermin(key, daten) {
   if (!ziel?.schreibbar) throw new ApiError("In diesen Kalender schreibt die App nicht.");
   if (!ziel.id) throw new ApiError(`Den Kalender „${ziel.name}“ gibt es noch nicht.`);
   return graph(`/me/calendars/${encodeURIComponent(ziel.id)}/events`, optionen({ method: "POST", body: terminBody(daten) }));
+}
+
+// Der Arbeitskalender ist sonst gesperrt. Nur dieser Import (ganztägige Schließtage)
+// darf dort hineinschreiben, und nur nach Bestätigung in der Oberfläche.
+const URLAUB_ZIELE = ["privat", "prodrive"];
+
+/**
+ * Trägt Schließtage als ganztägigen Urlaub ein. tage: [{ von, bis, titel }].
+ * Gibt je Eintrag "neu" oder "vorhanden" zurück (gleicher Titel am gleichen Starttag wird nicht doppelt angelegt).
+ */
+export async function traegeUrlaubEin(key, tage) {
+  if (!URLAUB_ZIELE.includes(key)) throw new ApiError("Dieser Kalender ist für den Import nicht vorgesehen.");
+  const ziel = (await ladeKalender()).find((k) => k.key === key);
+  if (!ziel?.id) throw new ApiError(`Den Kalender „${ziel?.name ?? key}“ gibt es nicht.`);
+  const von = ausIso(tage.map((t) => t.von).sort()[0]);
+  const bis = plusTage(ausIso(tage.map((t) => t.bis).sort().at(-1)), 1);
+  const vorhanden = (await ladeTermine(von, bis)).filter((t) => t.kalender.key === key && t.ganztags);
+  const ergebnis = [];
+  for (const t of tage) {
+    if (vorhanden.some((v) => v.titel === t.titel && isoTag(v.start) === t.von)) { ergebnis.push("vorhanden"); continue; }
+    await graph(`/me/calendars/${encodeURIComponent(ziel.id)}/events`,
+      optionen({ method: "POST", body: terminBody({ titel: t.titel, datum: t.von, bis: t.bis, abwesend: true }) }));
+    ergebnis.push("neu");
+  }
+  return ergebnis;
 }
